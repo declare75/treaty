@@ -1,0 +1,14 @@
+{% if lesson.status == "completed" and lesson.student_id == user.pk %}
+<a href="{% url 'add_review' lesson.peer.pk %}" class="accent">Отзыв</a>
+{% elif lesson.status == "in_progress" and lesson.call_link %}
+<a class="btn" target="_blank" rel="noopener" href="{{ lesson.call_link }}">Войти</a>
+{% elif lesson.status == "scheduled" and lesson.teacher_id == user.pk %}
+<form target="_blank" method="post" action="{% url 'start_lesson' lesson.peer.pk lesson.pk %}">
+{% csrf_token %}
+<button>Начать</button>
+</form>
+{% endif %}
+<a class="btn soft" href="{% url 'chat_view' lesson.peer.pk %}">
+{% include 'desktop/i.html' with icon='message-circle' %}
+{% if lesson.status == "pending" %}К приглашению{% else %}Чат{% endif %}
+</a>

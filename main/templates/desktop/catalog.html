@@ -1,0 +1,32 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Преподаватели{% endblock %}
+{% block content %}
+<h1>Преподаватели</h1>
+<form class="row filters">
+{% if user.is_authenticated %}
+<label class="row"><input type="checkbox" name="favorites" value="1" {% if request.GET.favorites %}checked{% endif %}>Избранные</label>
+{% endif %}
+<input name="q" value="{{ query }}" placeholder="Имя, предмет или тема">
+<select name="subject">
+<option value="">Все предметы</option>
+{% for s in subjects %}
+<option value="{{ s.pk }}" {% if subject_id == s.pk|stringformat:"s" %}selected{% endif %}>
+{{ s.name }}</option>
+{% endfor %}
+</select>
+<select name="sort">
+<option value="">По умолчанию</option>
+<option value="rating" {% if sort == 'rating' %}selected{% endif %}>По рейтингу</option>
+</select>
+<button>Найти</button>
+<a href="/catalog2/">Сбросить</a>
+</form>
+<div class="catalog">
+{% for ad in catalog2 %}
+{% include 'desktop/teacher.html' with person=ad.user %}
+{% empty %}
+<p>Ничего не найдено. Попробуйте другой предмет.</p>
+{% endfor %}
+</div>
+{% include 'desktop/pages.html' with pages=catalog2 %}
+{% endblock %}

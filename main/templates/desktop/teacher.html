@@ -1,0 +1,41 @@
+<article class="paper teacher stack">
+<div class="row">
+{% include 'desktop/avatar.html' %}
+{% if user.is_authenticated and user.pk != person.pk %}
+<form class="favorite" action="{% url 'favorite' person.pk %}">{% csrf_token %}
+<button class="soft" title="Избранное" aria-pressed="{% if person.pk in favorites %}true{% else %}false{% endif %}">♥</button></form>
+{% endif %}
+<div class="space">
+<h3>{{ person.first_name }} {{ person.last_name }}</h3>
+{% if person.verified %}<small class="verified">{% include 'desktop/i.html' with icon='check' %}Проверенный преподаватель</small>{% endif %}
+<span class="accent">{{ ad.subject }}</span>
+</div>
+<b class="row rating">
+{% include 'desktop/i.html' with icon='star' %}
+{{ person.rating|floatformat:1 }}
+</b>
+</div>
+<p class="space">{{ ad.description }}</p>
+<div class="row">
+{% if user.is_authenticated %}
+<a class="btn" href="{% url 'chat_view' person.pk %}">Написать</a>
+{% if user.pk != person.pk %}
+<a class="btn soft" href="{% url 'availability' person.pk %}">Записаться</a>
+{% endif %}
+{% else %}
+<button data-open="login">Написать</button>
+{% endif %}
+<button class="soft" data-open="reviews{{ ad.pk }}">Отзывы · {{ person.reviews_received.all|length }}</button>
+</div>
+<dialog id="reviews{{ ad.pk }}">
+<h2>{{ person.first_name }} {{ person.last_name }}</h2>
+{% for r in person.reviews_received.all %}
+<div class="line">
+<strong>{{ r.reviewer.first_name }} · {{ r.rating }}/5</strong>
+<p>{{ r.text }}</p>
+</div>
+{% empty %}
+<p>Пока нет отзывов</p>
+{% endfor %}
+</dialog>
+</article>

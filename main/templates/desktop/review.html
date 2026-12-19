@@ -1,0 +1,19 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Отзыв{% endblock %}
+{% block content %}
+<form class="stack paper narrow" method="post">
+{% csrf_token %}
+<h2>Отзыв о занятиях</h2>
+<h3>{{ teacher.first_name }} {{ teacher.last_name }}</h3>
+<label>Ваша оценка
+<select name="rating">
+{% for n in '54321' %}
+<option {% if form.rating.value|stringformat:"s" == n %}selected{% endif %}>{{ n }}</option>
+{% endfor %}
+</select></label>
+<label>Что понравилось, что можно улучшить?
+{{ form.text }}</label>
+{{ form.errors }}
+<button>Сохранить отзыв</button>
+</form>
+{% endblock %}

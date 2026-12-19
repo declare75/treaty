@@ -1,0 +1,32 @@
+{% extends 'desktop/base.html' %}
+{% load static %}
+{% block title %}Поддержка{% endblock %}
+{% block content %}
+<div class="row heading"><h1 class="space">Поддержка</h1>{% if staff %}<a class="accent" href="/office/support/">Все обращения</a>{% endif %}<a href="/profile/">В кабинет</a></div>
+<div class="columns"><aside class="stack">
+<a href="/support/" class="btn">Новое обращение</a>
+{% for t in threads %}<a class="paper stack" href="{% url 'ticket' t.pk %}">№{{ t.pk }} · {{ t.subject }}<small>{% if t.closed %}Закрыто{% else %}Открыто{% endif %} · {{ t.updated|date:"j E, H:i" }}</small></a>{% endfor %}
+</aside>
+{% if ticket %}
+<section class="paper stack">
+<div class="row"><h2 class="space">№{{ ticket.pk }} · {{ ticket.subject }}</h2>
+<form method="post">{% csrf_token %}{% if ticket.closed %}<button name="action" value="open">Открыть снова</button>{% else %}<button class="soft" name="action" value="close">Закрыть</button>{% endif %}</form></div>
+<p>{{ ticket.author.get_display_name }}{% if ticket.target %} · Жалоба на {{ ticket.target }}{% endif %}{% if ticket.lesson %} · Урок №{{ ticket.lesson.pk }}{% endif %}</p>
+<div id="thread" data-pk="{{ ticket.pk }}" data-user="{{ user.pk }}" role="log">
+{% for r in replies %}<article data-id="{{ r.pk }}" class="message {% if r.sender_id == user.pk %}sent{% endif %}"><b>{{ r.sender.get_display_name }}</b><small>{{ r.created|date:"d.m H:i" }}</small><div>{{ r.text|linebreaksbr }}</div></article>{% endfor %}
+</div>
+{% if not ticket.closed %}<form id="respond" class="stack" method="post">{% csrf_token %}<textarea name="text" required maxlength="4000" placeholder="Ответить"></textarea><button>Отправить</button><output></output></form>{% endif %}
+<script defer src="{% static 'main/desktop/support.js' %}"></script>
+</section>
+{% else %}
+<form class="paper stack" method="post">{% csrf_token %}
+<h2>{% if target %}Жалоба на {{ target }}{% else %}Чем помочь?{% endif %}</h2>
+{% if target %}<input type="hidden" name="target" value="{{ target.pk }}">{% endif %}
+<label>Тема<input required name="subject" maxlength="150" placeholder="Например, не слышно преподавателя"></label>
+<label>Занятие<select name="lesson"><option value="">Не связано с занятием</option>
+{% for l in lessons %}<option value="{{ l.pk }}" {% if request.GET.lesson == l.pk|stringformat:"s" %}selected{% endif %}>№{{ l.pk }} · {{ l.topic }} · {{ l.date_time|date:"d.m H:i" }}</option>{% endfor %}</select></label>
+<textarea required name="text" maxlength="4000" rows="6" placeholder="Опишите ситуацию"></textarea>
+<p>Для приостановки выплаты откройте спор по уроку в разделе <a class="accent" href="/chats/wallet/">«Финансы»</a>.</p>
+<button>Отправить обращение</button></form>
+{% endif %}
+</div>{% endblock %}

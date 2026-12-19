@@ -1,0 +1,40 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<div class="row heading">
+<h1 class="space">Здравствуйте, {{ user.first_name }}!</h1>
+<button data-open="edit" class="soft">
+{% include 'desktop/i.html' with icon='pencil' %}
+Редактировать профиль</button>
+</div>
+<div class="columns">
+<aside class="stack">
+{% if user.role or user.is_superuser %}<a class="btn" href="/office/">Управление Treaty</a>{% endif %}
+{% for warning in warnings %}<div class="notice"><b>Предупреждение</b><p>{{ warning.detail }}</p></div>{% endfor %}
+<a href="{% url 'study' %}" class="btn">{% if user.is_teacher %}Ученики и задания{% else %}Задания и прогресс{% endif %}</a>
+<a href="{% url 'wallet' %}" class="btn soft">Финансы и абонементы</a>
+<a href="/catalog2/?favorites=1" class="btn soft">Избранные преподаватели</a>
+<a class="btn soft" href="{% url 'calendar' %}">{% include 'desktop/i.html' with icon='calendar-days' %}Мой календарь</a>
+<section class="paper identity">
+{% include 'desktop/avatar.html' with person=user %}
+<h3>{{ user.first_name }} {{ user.last_name }}</h3>
+<p>{% if user.is_teacher %}Преподаватель{% else %}Ученик{% endif %}</p>
+<div class="row line"><span class="space">Баланс</span>
+<strong>{{ user.balance|floatformat:"-2" }} ₽</strong></div>
+<div class="row">
+<span class="space">Уроков проведено</span><strong>{{ totals.finished }}</strong>
+</div>
+</section>
+<a href="/security/" class="btn soft">Безопасность</a>
+<a href="/support/" class="btn soft">Поддержка</a>
+<a href="/apply/" class="btn soft">{% if user.is_teacher %}Проверка профиля{% else %}Стать преподавателем{% endif %}</a>
+{% if user.is_teacher %}
+{% include 'desktop/posts.html' %}
+{% else %}
+<a href="/catalog2/" class="btn">Найти преподавателя</a>
+{% endif %}
+</aside>
+{% include 'desktop/agenda.html' %}
+</div>
+{% include 'desktop/edit.html' %}
+{% endblock %}

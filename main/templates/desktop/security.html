@@ -1,0 +1,27 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Безопасность{% endblock %}
+{% block content %}
+<div class="row heading"><h1 class="space">Безопасность</h1><a href="/profile/">В кабинет</a></div>
+<div class="columns"><aside class="stack">
+<section class="paper stack"><h3>Электронная почта</h3><p>{{ user.email }}</p>
+{% if user.email_confirmed %}<b>Подтверждена</b>{% else %}
+<form method="post">{% csrf_token %}<button name="action" value="mail">Подтвердить почту</button></form>{% endif %}
+<a class="accent" href="/reset/">Сменить пароль по ссылке</a>
+{% if local_mail %}<small>Локальный режим: письма сохраняются на сервере в private/mail.</small>{% endif %}</section>
+<form class="paper stack" method="post">{% csrf_token %}
+<h3>Двухфакторная защита</h3>
+{% if qr %}<p>Отсканируйте QR-код в приложении для кодов входа.</p><img width="220" src="data:image/png;base64,{{ qr }}" alt="Подключение TOTP"><small style="overflow-wrap:anywhere">{{ secret }}</small>
+{% elif user.otp_secret %}<p>Включена. При входе потребуется одноразовый код.</p>
+{% else %}<p>Добавьте одноразовый код из приложения к паролю.</p>{% endif %}
+<input type="password" name="password" autocomplete="current-password" placeholder="Текущий пароль" required>
+{% if user.otp_secret or qr %}<input name="code" maxlength="6" placeholder="Код из приложения" required>{% endif %}
+<button name="action" value="{% if user.otp_secret %}disable{% elif qr %}enable{% else %}setup{% endif %}">{% if user.otp_secret %}Отключить{% elif qr %}Подтвердить код{% else %}Подключить{% endif %}</button>
+</form></aside>
+<section class="paper stack"><div class="row"><h2 class="space">История входов</h2>
+<form method="post">{% csrf_token %}<button class="soft" name="action" value="others">Выйти на других устройствах</button></form></div>
+{% for entry in history %}<div class="line row"><div class="space"><b>{{ entry.created|date:"j E Y, H:i" }} · {{ entry.ip }}</b>
+<p>{{ entry.browser }}</p></div>
+{% if entry.current %}<strong class="accent">Этот сеанс</strong>{% elif entry.live %}
+<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ entry.pk }}"><button class="soft" name="action" value="close">Завершить</button></form>
+{% else %}<small>Завершён</small>{% endif %}</div>{% empty %}<p>Новые входы будут отображаться здесь.</p>{% endfor %}</section>
+</div>{% endblock %}

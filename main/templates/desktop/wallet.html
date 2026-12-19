@@ -1,0 +1,60 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Финансы{% endblock %}
+{% block content %}
+<div class="heading row"><h1 class="space">Финансы</h1><a href="/profile/">В кабинет</a></div>
+<div class="columns">
+<aside class="stack">
+<section class="paper stack">
+<small>Баланс</small><h2>{{ user.balance }} ₽</h2>
+{% if pay %}
+<form method="post" action="{% url 'transact' 'payment' %}" class="stack">
+{% csrf_token %}<input type="hidden" name="key" value="{{ pay_key }}">
+<input type="number" step=".01" min="1" name="amount" required placeholder="Сумма в ₽">
+<button>Пополнить через ЮKassa</button></form>
+{% else %}<small>Пополнение через ЮKassa не подключено.</small>{% endif %}
+</section>
+{% if user.is_teacher %}
+<section class="paper stack">
+<h3>Доход после комиссии</h3>
+<p>За месяц · {{ month }} ₽<br>За всё время · {{ total }} ₽</p>
+<strong>К выводу {{ withdrawable }} ₽</strong>
+{% if withdraw or demo_withdraw %}
+<form method="post" action="{% url 'transact' 'withdraw' %}" class="stack">
+{% csrf_token %}<input type="hidden" name="key" value="{{ withdraw_key }}">
+<input type="number" step=".01" min="1" name="amount" required placeholder="Сумма в ₽">
+{% if demo_withdraw %}<small>Симуляция без перевода на карту</small><button>Учебный вывод</button>{% else %}
+<button>Вывести на привязанную карту</button>{% endif %}</form>
+{% else %}<small>Вывод требует подключения шлюза выплат и привязанной карты.</small>{% endif %}
+</section>
+{% endif %}
+</aside>
+<div class="stack">
+<section class="paper stack">
+<h2>Абонементы</h2>
+{% for pack in packages %}
+<a class="line row" href="{% url 'availability' pack.teacher_id %}">
+<span class="space">{{ pack.topic }} · {{ pack.teacher.get_display_name }}</span>
+Осталось {{ pack.remaining }} из {{ pack.quantity }}</a>
+{% empty %}<p>Выберите время у преподавателя, чтобы купить 4, 8 или 12 уроков.</p>{% endfor %}
+</section>
+<section class="paper stack">
+<h2>Оплата уроков</h2>
+<p>После окончания занятия есть 24 часа на спор. Комиссия для новых броней — {{ commission }}%.</p>
+{% for h in holds %}
+<div class="line"><strong>{{ h.lesson.topic }} · {{ h.amount }} ₽</strong>
+<p>{{ h.lesson.date_time|date:"j E, H:i" }} · {{ h.get_status_display }} · Комиссия {{ h.commission }}%{% if h.package_id %} · Абонемент{% endif %}</p>
+{% if h.lesson.student_id == user.pk and h.status == 'held' and h.release_at > now %}
+<form method="post" class="row" action="{% url 'dispute' h.pk %}">{% csrf_token %}
+<input name="reason" placeholder="Что произошло?" required><button>Открыть спор</button></form>
+{% endif %}
+</div>
+{% empty %}<p>Новых резервов пока нет.</p>{% endfor %}
+</section>
+<section class="paper stack"><h2>История операций</h2>
+{% for op in operations %}
+<div class="line row"><small>{{ op.created|date:"j E H:i" }}</small><strong class="space">{{ op.get_kind_display }}</strong>
+<small>{{ op.get_status_display }}</small><b>{{ op.amount }} ₽</b></div>
+{% empty %}<p>Операций пока нет.</p>{% endfor %}
+</section>
+</div></div>
+{% endblock %}

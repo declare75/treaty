@@ -1,0 +1,5 @@
+<table class="ledger"><thead><tr><th>Дата</th><th>Участник</th><th>Операция</th><th>Статус</th><th>Сумма</th></tr></thead><tbody>
+{% for op in operations %}
+<tr><td>{{ op.created|date:"d.m H:i" }}</td><td>{{ op.user.get_display_name }}</td><td>{{ op.get_kind_display }}</td><td>{{ op.get_status_display }}</td><td>{{ op.amount }} ₽</td></tr>
+{% empty %}<tr><td colspan="5">Нет операций за этот период.</td></tr>{% endfor %}
+</tbody></table>

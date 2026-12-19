@@ -1,0 +1,25 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Конспект{% endblock %}
+{% block content %}
+<section class="paper stack">
+<a href="{% url 'study' %}" class="accent">Все конспекты</a>
+<h1>{{ lesson.topic }}</h1><small>{{ lesson.date_time }}</small>
+<p>{{ lesson.notebook.text|linebreaksbr }}</p>
+{% if lesson.notebook.drawing %}
+<img style="max-width:100%" src="{% url 'drawing' lesson.pk %}" alt="Сохранённая доска">
+<a href="{% url 'drawing' lesson.pk %}" download="Treaty.png">Скачать доску</a>
+{% endif %}
+{% for page in pages %}
+<section class="line stack">
+<h3>{{ page.title }}</h3>
+{% if page.problem %}<div>{{ page.problem|linebreaksbr }}</div>{% endif %}
+{% if page.solution %}<p>Решение ученика: {{ page.solution|linebreaksbr }}</p>{% endif %}
+{% if page.hint %}<p>Преподаватель: {{ page.hint|linebreaksbr }}</p>{% endif %}
+{% if page.version %}
+<img loading="lazy" style="width:100%" src="{% url 'videocall:picture' page.pk %}" alt="{{ page.title }}">
+<a class="accent" href="{% url 'videocall:picture' page.pk %}" download="Treaty-{{ forloop.counter }}.jpg">Скачать страницу</a>
+{% endif %}
+</section>
+{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+<dialog id="edit">
+<h2>Профиль</h2>
+<form method="post" enctype="multipart/form-data" class="stack">
+{% csrf_token %}
+<div class="fields">
+{% for field in user_form %}
+<label>{{ field.label }}{{ field }}{{ field.errors }}</label>
+{% endfor %}
+</div>
+{{ user_form.non_field_errors }}
+<button>Сохранить</button>
+</form>
+</dialog>

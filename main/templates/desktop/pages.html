@@ -1,0 +1,11 @@
+{% if pages.has_other_pages %}
+<div class="row heading">
+{% if pages.has_previous %}
+<a class="btn soft" href="{% querystring page=pages.previous_page_number %}">Назад</a>
+{% endif %}
+{{ pages.number }} из {{ pages.paginator.num_pages }}
+{% if pages.has_next %}
+<a class="btn soft" href="{% querystring page=pages.next_page_number %}">Далее</a>
+{% endif %}
+</div>
+{% endif %}

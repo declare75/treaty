@@ -1,0 +1,33 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Чат · {{ receiver.first_name }}{% endblock %}
+{% block content %}
+<section class="paper conversation">
+<div class="row">
+<a href="/chats/chats/" class="btn soft" title="Все чаты">
+{% include 'desktop/i.html' with icon='arrow-left' %}</a>
+{% include 'desktop/avatar.html' with person=receiver %}
+<div class="space"><h3>{{ receiver.first_name }} {{ receiver.last_name }}</h3><small id="presence"></small></div>
+<button class="soft" data-open="pinned">Закреплённые</button>
+<a href="/support/?target={{ receiver.pk }}" title="Пожаловаться" aria-label="Пожаловаться">{% include 'desktop/i.html' with icon='circle-help' %}</a>
+<input id="searchInput" oninput="filterSearch()" placeholder="Поиск в чате" aria-label="Поиск по сообщениям">
+{% if user.is_teacher %}
+<button data-open="schedule">Занятия</button>
+{% endif %}
+</div>
+{{ initial_messages|json_script:"initial-messages" }}
+{{ pins|json_script:"initial-pins" }}
+<dialog id="pinned"><h2>Закреплённые материалы</h2><div id="pin-list" class="stack"></div></dialog>
+<div id="chat-box" data-peer="{{ receiver.pk }}" data-user="{{ user.pk }}">
+<button id="older" class="soft" {% if not has_older %}hidden{% endif %}>Загрузить предыдущие</button>
+<p id="empty">Начните переписку</p>
+<div id="lesson-actions"></div>
+</div>
+<div class="row" id="reply-bar" hidden><span class="space"></span><button class="soft">Убрать ответ</button></div>
+{% include 'desktop/composer.html' %}
+</section>
+{% if user.is_teacher %}
+{% include 'desktop/schedule.html' %}
+{% endif %}
+<script defer src="/static/main/js/chat-live.js"></script>
+<script src="/static/main/js/searchmsg.js"></script>
+{% endblock %}

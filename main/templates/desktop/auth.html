@@ -1,0 +1,27 @@
+<dialog id="login">
+<h2>Вход в Treaty</h2>
+<form action="/login/" data-json class="stack">
+{% csrf_token %}
+<label>Почта<input type="email" name="email" required></label>
+<label>Пароль<input type="password" name="password" required></label>
+<label hidden id="otpField">Код из приложения<input name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>
+<a href="/reset/" class="accent">Забыли пароль?</a>
+<output></output>
+<button>Войти</button>
+<button type="button" class="soft" data-open="register">Регистрация</button>
+</form>
+</dialog>
+<dialog id="register">
+<h2>Новый аккаунт</h2>
+<form action="/register/" data-json class="stack">
+{% csrf_token %}
+<input name="last_name" placeholder="Фамилия" required>
+<input name="first_name" placeholder="Имя" required>
+<input name="middle_name" placeholder="Отчество" required>
+<input type="email" name="email" placeholder="Почта" required>
+<input type="password" name="password" minlength="8" placeholder="Пароль" required>
+<output></output>
+<button>Зарегистрироваться</button>
+<button type="button" class="soft" data-open="login">Вход</button>
+</form>
+</dialog>

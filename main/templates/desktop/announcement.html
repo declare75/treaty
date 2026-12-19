@@ -1,0 +1,14 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Новое объявление{% endblock %}
+{% block content %}
+<section class="paper stack narrow">
+    <a class="accent" href="{% url 'profile' %}">В кабинет</a>
+    <h1>Новое объявление</h1>
+    <form action="{% url 'catalog2_home' %}" method="post" class="stack" data-post>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <output aria-live="polite"></output>
+        <button>Отправить на модерацию</button>
+    </form>
+</section>
+{% endblock %}

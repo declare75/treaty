@@ -1,0 +1,27 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<section class="paper inbox">
+<div class="row heading">
+<h2 class="space">Уведомления</h2>
+{% if push_key %}<button id="push" data-key="{{ push_key }}">Включить Push</button>{% endif %}
+{% if unread %}<form method="post">{% csrf_token %}<button class="soft">Прочитать все</button></form>{% endif %}
+</div>
+{% csrf_token %}
+<output id="push-result"></output>
+{% for item in items %}
+<a class="line row" href="{% if 'задани' in item.title %}{% url 'study' %}{% else %}{% url 'chat_view' item.peer.pk %}{% endif %}">
+<span class="tile">{% include 'desktop/i.html' with icon='calendar-days' %}</span>
+<div class="space">
+<h3 {% if not item.read %}class="accent"{% endif %}>{{ item.title }}</h3>
+<p>{{ item.lesson.topic }} · {{ item.peer.first_name }} {{ item.peer.last_name }}</p>
+<small>{{ item.lesson.date_time|date:"j E, H:i" }} МСК</small>
+</div>
+<small>{{ item.due|date:"j M, H:i" }}</small>
+</a>
+{% empty %}
+<p>Здесь появятся приглашения, изменения расписания и напоминания за сутки и за 15 минут до занятия.</p>
+{% endfor %}
+{% include 'desktop/pages.html' with pages=items %}
+</section>
+{% endblock %}

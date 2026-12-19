@@ -4,8 +4,20 @@ from .models import CustomUser
 
 
 class CustomUserForm(forms.ModelForm):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        if self.instance.pk:
+            self.fields["email"].disabled = True
+
     class Meta:
         model = CustomUser
+        widgets = {
+            "birthday": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "avatar": forms.FileInput(attrs={"accept": "image/*"}),
+        }
+        labels = {"birthday": "Дата рождения", "avatar": "Фото", "email": "Электронная почта",
+                  "phone": "Телефон", "contact": "Контакт для связи", "middle_name": "Отчество",
+                  "first_name": "Имя", "last_name": "Фамилия"}
         fields = [
             'avatar',
             'birthday',

@@ -1,0 +1,25 @@
+<section class="paper agenda">
+<div class="row">
+<h2 class="space">Мои занятия</h2>
+<small>Московское время</small>
+</div>
+<div class="tabs row">
+<a href="?tab=next" {% if tab == 'next' %}aria-current="page"{% endif %}>Предстоящие · {{ totals.booked }}</a>
+<a href="?tab=pending" {% if tab == 'pending' %}aria-current="page"{% endif %}>Приглашения · {{ totals.pending }}</a>
+<a href="?tab=history" {% if tab == 'history' %}aria-current="page"{% endif %}>История</a>
+</div>
+{% for lesson in lessons %}
+<div class="row line lesson">
+<time>{{ lesson.date_time|date:"j M" }}<br>
+<strong>{{ lesson.date_time|date:"H:i" }}</strong></time>
+<div class="space">
+<h3>{{ lesson.topic }}</h3>
+<p>{{ lesson.peer.first_name }} {{ lesson.peer.last_name }} · {{ lesson.price|floatformat:"-2" }} ₽</p>
+<small>{{ lesson.get_status_display }}</small></div>
+{% include 'desktop/actions.html' %}
+</div>
+{% empty %}
+<p class="line">В этом разделе пока нет занятий.</p>
+{% endfor %}
+{% include 'desktop/pages.html' with pages=lessons %}
+</section>

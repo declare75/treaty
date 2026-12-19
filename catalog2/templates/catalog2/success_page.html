@@ -1,13 +1,9 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Успешная отправка</title>
-</head>
-<body>
-    <h1>Ваши данные успешно отправлены!</h1>
+{% extends 'desktop/base.html' %}
+{% block title %}Объявление отправлено{% endblock %}
+{% block content %}
+<section class="paper stack narrow">
+    <h1>Объявление отправлено</h1>
     <p>После одобрения администратором запись появится в каталоге.</p>
-    <a href="{% url 'catalog2_home' %}">Вернуться в каталог</a>
-</body>
-</html>
+    <a class="btn" href="{% url 'catalog2_home' %}">Вернуться в каталог</a>
+</section>
+{% endblock %}

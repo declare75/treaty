@@ -1,0 +1,23 @@
+<dialog id="schedule">
+<h2>Занятия</h2>
+<div class="lessons-list"></div>
+<form class="stack" id="schedule-lesson-form" method="post"
+ action="{% url 'schedule_lesson' receiver.pk %}">
+{% csrf_token %}
+<h3>Запланировать урок</h3>
+<label>Тема
+<input name="topic" maxlength="255" required>
+</label>
+<label>Дата и время (МСК)
+<input name="date_time" type="datetime-local" required>
+</label>
+<label>Длительность (часы и минуты)
+<input name="duration" type="time" value="01:00" required>
+</label>
+<label>Стоимость, ₽
+<input name="price" type="number" min="1" step="0.01" required>
+</label>
+<output></output>
+<button>Отправить приглашение</button>
+</form>
+</dialog>

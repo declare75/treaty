@@ -11,17 +11,35 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-k#x-^mup09-a)^3silvus5$cfv_f+p$22ob3=&y#eao*z(^bip'
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
+LOGIN_URL = "/"
+DEFAULT_FROM_EMAIL = os.getenv("TREATY_FROM","Treaty <noreply@mytreaty.ru>")
+EMAIL_HOST = os.getenv("SMTP_HOST","")
+EMAIL_PORT = int(os.getenv("SMTP_PORT","587"))
+EMAIL_HOST_USER = os.getenv("SMTP_USER","")
+EMAIL_HOST_PASSWORD = os.getenv("SMTP_PASSWORD","")
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+if DEBUG and not EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+    EMAIL_FILE_PATH = BASE_DIR / "private" / "mail"
+PASSWORD_RESET_TIMEOUT = 3600
+LOGOUT_REDIRECT_URL = "/"
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
 
-ALLOWED_HOSTS = ['mytreaty.ru', '*']
+ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "mytreaty.ru,www.mytreaty.ru,localhost,127.0.0.1").split(",")
 
 
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'main',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -40,8 +58,8 @@ INSTALLED_APPS = [
 
 
 MIDDLEWARE = [
-    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -63,6 +81,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'chat.calendar.notice_count',
             ],
         },
     },
@@ -135,3 +154,9 @@ CHANNEL_LAYERS = {
         "BACKEND": "channels.layers.InMemoryChannelLayer"
     }
 }
+
+if os.getenv("REDIS_URL"):
+    CHANNEL_LAYERS["default"] = {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {"hosts": [os.environ["REDIS_URL"]]},
+    }

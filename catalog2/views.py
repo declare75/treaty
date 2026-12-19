@@ -1,4 +1,5 @@
-from .models import Announcement, Subject
+from .models import Announcement, Subject, Review
+from django.db.models import Prefetch, Q
 from .forms import AnnouncementForm, ReviewForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -23,6 +24,8 @@ def teacher_required(view_func):
 
 def catalog2_home(request):
     if request.method == 'POST':
+        if not request.user.is_authenticated or not request.user.is_teacher:
+            return JsonResponse({'message': 'Требуется аккаунт преподавателя.'}, status=403)
         form = AnnouncementForm(request.POST, request.FILES)
         if form.is_valid():
             announcement = form.save(commit=False)
@@ -45,14 +48,36 @@ def catalog2_home(request):
         cache.set(subjects_cache_key, subjects, 60 * 60)
 
 
-    catalog2 = Announcement.objects.filter(is_approved=True).select_related('user')
+    catalog2 = Announcement.objects.filter(is_approved=True, user__is_active=True,
+        user__is_teacher=True).select_related('user', 'subject').prefetch_related(
+        Prefetch('user__reviews_received', queryset=Review.objects.filter(visible=True).select_related('reviewer').order_by('-pk'))
+    ).order_by('pk')
+    query = request.GET.get("q", "").strip()[:100]
+    favorites = set(request.user.tutors.filter(favorite=True).values_list("teacher_id",flat=True)) if request.user.is_authenticated else set()
+    if request.GET.get("favorites"):
+        catalog2 = catalog2.filter(user_id__in=favorites)
+    subject = request.GET.get("subject", "")
+    if subject.isdecimal() and len(subject) < 10:
+        catalog2 = catalog2.filter(subject_id=int(subject))
+    if query:
+        # SQLite's default case-insensitive comparison covers ASCII only.
+        for word in query.split()[:5]:
+            match = Q()
+            for value in {word, word.lower(), word.capitalize(), word.upper()}:
+                match |= (Q(user__first_name__icontains=value) | Q(user__last_name__icontains=value)
+                          | Q(subject__name__icontains=value) | Q(description__icontains=value))
+            catalog2 = catalog2.filter(match)
+    if request.GET.get("sort") == "rating":
+        catalog2 = catalog2.order_by("-user__rating", "pk")
     paginator = Paginator(catalog2, 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
     form = ReviewForm()
 
-    return render(request, 'catalog2/catalog2_home.html', {
+    return render(request, 'desktop/catalog.html', {
+        'favorites': favorites,
+        'query': query, 'subject_id': subject, 'sort': request.GET.get("sort"),
         'catalog2': page_obj,
         'form': form,
         'subjects': subjects,
@@ -75,7 +100,7 @@ def add_announcement(request):
             return JsonResponse({'message': 'Ошибка в форме'}, status=400)
 
     form = AnnouncementForm()
-    return render(request, 'catalog2/catalog2_home.html', {'form': form})
+    return render(request, 'desktop/announcement.html', {'form': form})
 
 @login_required
 def user_announcements(request):
@@ -87,10 +112,11 @@ def edit_announcement(request):
     if request.method == 'POST':
         data = request.POST
         announcement_id = data.get('id')
-        announcement = get_object_or_404(Announcement, id=announcement_id)
+        announcement = get_object_or_404(Announcement, id=announcement_id, user=request.user)
 
         form = AnnouncementForm(data, request.FILES, instance=announcement)
         if form.is_valid():
+            announcement.is_approved = False
             form.save()
             return JsonResponse({'success': True, 'message': 'Объявление успешно обновлено!'})
         else:
@@ -106,7 +132,7 @@ def get_subjects(request):
 
 @login_required
 def add_review(request, teacher_id):
-    teacher = get_object_or_404(CustomUser, id=teacher_id, is_staff=True)
+    teacher = get_object_or_404(CustomUser, id=teacher_id, is_teacher=True, is_active=True)
 
 
     if not Lesson.has_completed_lesson(student=request.user, teacher=teacher):
@@ -114,14 +140,16 @@ def add_review(request, teacher_id):
         return redirect('catalog2_home')
 
     if request.method == "POST":
-        form = ReviewForm(request.POST)
+        form = ReviewForm(request.POST, instance=Review.objects.filter(
+            reviewer=request.user, teacher=teacher).first())
         if form.is_valid():
             review = form.save(commit=False)
             review.reviewer = request.user
             review.teacher = teacher
             review.save()
+            messages.success(request, "Отзыв сохранён.")
             return redirect("catalog2_home")
     else:
-        form = ReviewForm()
+        form = ReviewForm(instance=Review.objects.filter(reviewer=request.user, teacher=teacher).first())
 
-    return render(request, "catalog2/add_review.html", {"form": form, "teacher": teacher})
+    return render(request, "desktop/review.html", {"form": form, "teacher": teacher})

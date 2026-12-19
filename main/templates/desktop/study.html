@@ -1,0 +1,106 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Обучение{% endblock %}
+{% block content %}
+<div class="row heading"><h1 class="space">{% if user.is_teacher %}Мои ученики{% else %}Мой прогресс{% endif %}</h1>
+{% if user.is_teacher %}<button data-open="assignment">Задать домашнюю работу</button>{% endif %}
+<a class="btn soft" href="/profile/">В кабинет</a></div>
+<div class="columns">
+<aside class="stack">
+{% if user.is_teacher %}
+{% for s in students %}
+<section class="paper stack">
+<h3>{{ s.first_name }} {{ s.last_name }}</h3>
+<small>Уроков проведено: {{ s.lessons }}</small>
+<a class="accent" href="{% url 'chat_view' s.pk %}">Написать</a>
+<details><summary>Личная заметка</summary>
+<form method="post" action="{% url 'student_notes' s.pk %}">{% csrf_token %}
+<textarea name="notes" rows="4" maxlength="5000">{{ s.memo }}</textarea>
+<button>Сохранить</button></form></details>
+</section>
+{% empty %}<p>Здесь появятся ученики после первой записи.</p>{% endfor %}
+{% else %}
+<section class="paper stack">
+<h3>Средний балл</h3>
+<h2>{{ stats.average|floatformat:1|default:"—" }} / 100</h2>
+<progress value="{{ stats.checked }}" max="{{ stats.total|default:1 }}"></progress>
+<p>Проверено {{ stats.checked }} из {{ stats.total }}</p>
+{% for item in progress %}<div>{{ item.teacher__first_name }} {{ item.teacher__last_name }}<br>
+<small>Уроков пройдено: {{ item.total }}</small></div>{% endfor %}
+</section>
+{% endif %}
+</aside>
+<div class="stack">
+<section class="paper stack">
+<h2>Конспекты</h2>
+{% for book in books %}
+<a class="accent" href="{% url 'notebook' book.pk %}">{{ book.topic }} · {{ book.date_time|date:"j E" }}</a>
+{% empty %}<p>После сохранения доски конспект появится здесь.</p>{% endfor %}
+</section>
+<section class="paper stack"><h2>Домашние задания</h2>
+{% for task in tasks %}
+<article class="line stack">
+<h3>{{ task.lesson.topic }} · {% if user.pk == task.lesson.teacher_id %}{{ task.lesson.student.get_display_name }}{% else %}{{ task.lesson.teacher.get_display_name }}{% endif %}</h3>
+<small>Сдать до {{ task.due|date:"j E Y" }}</small>
+<div>{{ task.assignment|linebreaksbr }}</div>
+{% if task.lesson.teacher_id == user.pk %}
+<details class="teacher-key">
+<summary>Ответы и решения · только для вас</summary>
+<form class="key-form" action="{% url 'homework_solution' task.pk %}" method="post">
+{% csrf_token %}
+<textarea name="teacher_solution" rows="5" maxlength="8000" aria-label="Решения для проверки" placeholder="Напишите решение или запросите его у ИИ.">{{ task.teacher_solution }}</textarea>
+<div class="row">
+{% if ai %}<button type="button" class="soft solve">Получить решения</button>{% endif %}
+<button type="submit">Сохранить для себя</button>
+</div>
+<output aria-live="polite"></output>
+</form>
+</details>
+{% endif %}
+{% if task.answer %}<p>{% if task.lesson.teacher_id == user.pk %}Ответ ученика{% else %}Ваш ответ{% endif %}: {{ task.answer|linebreaksbr }}</p>{% endif %}
+{% if task.score != None %}
+<strong class="accent">{{ task.score }} / 100</strong>
+<p>{{ task.feedback|linebreaksbr }}</p>
+{% elif task.lesson.student_id == user.pk %}
+<form method="post" action="{% url 'homework' task.pk %}" class="stack">
+{% csrf_token %}<textarea name="answer" rows="3" required placeholder="Ваше решение">{{ task.answer }}</textarea>
+<button>Отправить на проверку</button></form>
+{% elif task.answer %}
+<form method="post" action="{% url 'homework' task.pk %}" class="stack">
+{% csrf_token %}<input type="number" name="score" min="0" max="100" required placeholder="Баллы от 0 до 100">
+<textarea name="feedback" rows="3" placeholder="Комментарий"></textarea><button>Оценить</button></form>
+{% else %}<p>Ожидается ответ ученика</p>{% endif %}
+</article>
+{% empty %}<p>Пока нет домашних заданий.</p>{% endfor %}
+</section>
+</div>
+</div>
+{% if user.is_teacher %}
+<dialog id="assignment"><h2>Новое задание</h2>
+{% if eligible %}
+<form method="post" action="{% url 'homework' 0 %}" class="stack">
+{% csrf_token %}<div class="lesson-fields">
+<label>Ученик и занятие<select name="lesson" required>
+{% for l in eligible %}<option value="{{ l.pk }}">{{ l.student.get_display_name }} · {{ l.topic }} · {{ l.date_time|date:"d.m" }}</option>{% endfor %}
+</select></label>
+<label>Сдать до<input type="date" name="due" required value="{{ deadline|date:'Y-m-d' }}"></label>
+</div>
+<details><summary>ИИ-помощник</summary>
+{% if ai %}<div class="ai-tools">
+<small>Qwen3 4B · локально на сервере Treaty</small>
+<div class="row"><input name="topic" maxlength="400" aria-label="Тема и уровень" placeholder="Линейные функции, 7 класс">
+<button type="button" class="soft" id="generate">Создать задания и ответы</button></div>
+<output aria-live="polite"></output></div>
+{% else %}<p>Для генерации подключите локальную модель в настройках сервера.</p>{% endif %}</details>
+<div class="draft-fields">
+<label>Задания для ученика
+<textarea name="assignment" maxlength="8000" rows="10" required placeholder="Условия и упражнения"></textarea></label>
+<label>Ответы и решения <span>Только для вас</span>
+<textarea name="teacher_solution" maxlength="8000" rows="10" placeholder="Здесь появятся решения и ответы по номерам заданий. Можно заполнить вручную."></textarea></label>
+</div>
+<div class="row"><small class="space">Ученик получит только задания. Решения сохранятся для проверки.</small>
+<button type="submit">Назначить</button></div>
+</form>
+{% else %}<p>Сначала завершите урок с учеником.</p>{% endif %}
+</dialog>
+{% endif %}
+{% endblock %}

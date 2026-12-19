@@ -1,0 +1,24 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Помощь{% endblock %}
+{% block content %}
+<section class="paper inbox">
+<h1>Частые вопросы</h1>
+{% if user.is_authenticated %}<a class="btn" href="/support/">Написать в поддержку</a>{% endif %}
+<details open class="line">
+<summary>Как договориться о первом уроке?</summary>
+<p>В <a class="accent" href="/catalog2/">каталоге</a> выберите предмет и нажмите «Написать». Обсудите тему, время и стоимость занятия.</p>
+</details>
+<details class="line">
+<summary>Как подтвердить приглашение?</summary>
+<p>Откройте чат и проверьте дату и цену. При подтверждении стоимость спишется с учебного баланса. Реальные платежи пока отключены.</p>
+</details>
+<details class="line">
+<summary>Где ссылка на видеозвонок?</summary>
+<p>Когда преподаватель начнёт урок, в чате появится ссылка. Разрешите браузеру доступ к камере и микрофону.</p>
+</details>
+<details class="line">
+<summary>Как оставить отзыв?</summary>
+<p>В личном кабинете перейдите в «Историю» и нажмите «Отзыв» напротив завершённого занятия.</p>
+</details>
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Календарь{% endblock %}
+{% block content %}
+<div class="row heading">
+<div class="space">
+<h1>{% if moving %}Перенос занятия{% elif teacher %}{{ teacher.first_name }} {{ teacher.last_name }}{% else %}Мой календарь{% endif %}</h1>
+<p>Московское время · {% if moving %}Выберите другое время без повторной оплаты.{% elif teacher %}Выберите свободный час для занятия.{% else %}Занятия и приглашения на неделю{% endif %}</p>
+</div>
+{% if not teacher and user.is_teacher %}
+<button data-open="publish">{% include 'desktop/i.html' with icon='plus' %}Добавить время</button>
+<dialog id="publish">
+<h2>Свободное время</h2>
+<form action="{% url 'publish_slot' %}" method="post" class="stack">
+{% csrf_token %}
+{{ slot_form.as_p }}
+<button>Опубликовать час</button>
+</form></dialog>
+{% elif teacher %}
+<a class="btn soft" href="{% url 'chat_view' teacher.pk %}">Написать преподавателю</a>
+{% else %}
+<a class="btn" href="/catalog2/">Записаться на урок</a>
+{% endif %}
+</div>
+<section class="paper schedule">
+<div class="row">
+<a class="btn soft" title="Предыдущая неделя" href="{{ previous }}{% if moving %}&move={{ moving.pk }}{% endif %}">{% include 'desktop/i.html' with icon='arrow-left' %}</a>
+<h3>{{ monday|date:"j E" }} — {{ sunday|date:"j E Y" }}</h3>
+<a class="btn soft" title="Следующая неделя" href="{{ following }}{% if moving %}&move={{ moving.pk }}{% endif %}">{% include 'desktop/i.html' with icon='arrow-right' %}</a>
+<div class="space"></div>
+<a class="accent" href="{{ current }}{% if moving %}&move={{ moving.pk }}{% endif %}">Сегодня</a>
+</div>
+<div class="week">
+{% for day,entries in days.items %}
+<section {% if day == today %}class="today"{% endif %}>
+<div class="date">{{ day|date:"D" }} <strong>{{ day|date:"j" }}</strong></div>
+{% for entry in entries %}
+{% if entry.slot %}
+{% if not moving or moving.topic == entry.slot.topic and moving.price == entry.slot.price and moving.trial == entry.slot.trial %}
+<button class="event free" data-open="slot{{ entry.slot.pk }}"><b>{{ entry.at|date:"H:i" }}</b>{{ entry.slot.topic }}<small>{% if entry.slot.trial %}Пробное · 0 ₽{% else %}{{ entry.slot.price|floatformat:"-2" }} ₽{% endif %}</small></button>
+{% include 'desktop/slot.html' with slot=entry.slot %}
+{% endif %}
+{% else %}
+{% with lesson=entry.lesson %}
+<button class="event {{ lesson.status }}" data-open="lesson{{ lesson.pk }}">
+<b>{{ entry.at|date:"H:i" }}</b>{{ lesson.topic }}
+<small>{{ lesson.peer.first_name }} · {{ lesson.get_status_display }}</small></button>
+<dialog id="lesson{{ lesson.pk }}">
+<h2>{{ lesson.topic }}</h2>
+<div class="stack">
+<p>{{ lesson.date_time|date:"j E, H:i" }} · {{ lesson.price|floatformat:"-2" }} ₽<br>
+{{ lesson.peer.first_name }} {{ lesson.peer.last_name }} · {{ lesson.get_status_display }}</p>
+{% include 'desktop/actions.html' %}
+{% if lesson.can_cancel %}
+{% if lesson.student_id == user.pk and lesson.reservation %}
+<a class="btn soft" href="{% url 'availability' lesson.teacher_id %}?date={{ day|date:'Y-m-d' }}&move={{ lesson.reservation.pk }}">Перенести</a>
+{% endif %}
+<form action="{% url 'cancel_slot' lesson.pk %}" method="post" onsubmit="return confirm('Отменить занятие и вернуть деньги ученику?')">
+{% csrf_token %}<button class="danger">Отменить с возвратом</button>
+</form>
+{% endif %}
+</div>
+</dialog>
+{% endwith %}
+{% endif %}
+{% empty %}
+<div class="no-events">—</div>
+{% endfor %}
+</section>
+{% endfor %}
+</div>
+<p class="legend">{% if teacher %}Занятие длится 60 минут. Если подходящего времени нет, перейдите на следующую неделю или напишите преподавателю.{% else %}Нажмите на занятие, чтобы открыть подробности. {% if user.is_teacher %}Зелёным отмечены ваши свободные часы.{% endif %}{% endif %}</p>
+</section>
+{% endblock %}

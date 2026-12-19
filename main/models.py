@@ -46,6 +46,13 @@ class CustomUser(AbstractUser):
     middle_name = models.CharField(max_length=150, blank=False)
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
     is_teacher = models.BooleanField(default=False)
+    verified = models.BooleanField(default=False)
+    role = models.CharField(max_length=12,blank=True,choices=[
+        ("","Пользователь"),("admin","Администратор"),("moderator","Модератор"),("support","Поддержка")])
+    blocked_until = models.DateTimeField(null=True,blank=True)
+    email_confirmed = models.BooleanField(default=False)
+    otp_secret = models.TextField(blank=True)
+    otp_step = models.BigIntegerField(default=-1)
     is_staff = models.BooleanField(default=False)
     is_superuser = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
@@ -73,12 +80,13 @@ class CustomUser(AbstractUser):
 
         # Рассчитываем комиссию 10%
         commission = amount * Decimal('0.1')
-        amount_after_commission = amount - commission
+        amount_after_commission = (amount - commission).quantize(Decimal("0.01"))
 
         try:
             with transaction.atomic():
                 # Списываем полную сумму с отправителя
-                CustomUser.objects.filter(pk=self.pk).update(balance=F('balance') - amount)
+                if not CustomUser.objects.filter(pk=self.pk, balance__gte=amount).update(balance=F('balance') - amount):
+                    return False
                 # Начисляем сумму за вычетом комиссии получателю
                 CustomUser.objects.filter(pk=recipient.pk).update(balance=F('balance') + amount_after_commission)
                 return True
@@ -88,15 +96,16 @@ class CustomUser(AbstractUser):
     def calculate_rating(self):
         from catalog2.models import Review  # Импорт модели Review
 
-        reviews = Review.objects.filter(teacher=self)
+        reviews = Review.objects.filter(teacher=self,visible=True)
         if reviews.exists():
             self.rating = reviews.aggregate(models.Avg('rating'))['rating__avg']
         else:
             self.rating = 0.0
-        self.save()
+        self.save(update_fields=["rating"])
 
     def get_display_name(self):
-        return f"{self.first_name} {self.last_name[0]}.{self.middle_name[0]}."
+        initials = ''.join(name[0] + '.' for name in (self.last_name, self.middle_name) if name)
+        return f"{self.first_name} {initials}".strip() or self.email
 
     def get_age(self):
         if self.birthday:
@@ -121,3 +130,11 @@ class CustomUser(AbstractUser):
     def save_custom_user(sender, instance, created, **kwargs):
         if not instance.pk:
             instance.save()
+
+
+class SignIn(models.Model):
+    user = models.ForeignKey(CustomUser,on_delete=models.CASCADE,related_name="signins")
+    session = models.CharField(max_length=64,db_index=True)
+    browser = models.CharField(max_length=240)
+    ip = models.GenericIPAddressField(null=True)
+    created = models.DateTimeField(auto_now_add=True)

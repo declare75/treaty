@@ -1,0 +1,17 @@
+<section class="paper stack">
+<h3>Мои объявления</h3>
+{% for post in posts %}
+<div>{{ post.subject }}<br>
+<small>{{ post.is_approved|yesno:'Опубликовано,На модерации' }}</small></div>
+{% endfor %}
+<button data-open="post">Новое объявление</button>
+</section>
+<dialog id="post">
+<h2>Новое объявление</h2>
+<form action="/catalog2/" data-post class="stack">
+{% csrf_token %}
+{{ post_form.as_p }}
+<output></output>
+<button>Отправить на модерацию</button>
+</form>
+</dialog>

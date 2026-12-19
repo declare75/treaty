@@ -1,0 +1,41 @@
+<dialog id="slot{{ slot.pk }}">
+<h2>{{ slot.topic }}</h2>
+<div class="stack">
+<p>{{ slot.start|date:"j E, H:i" }} МСК · 60 мин · {% if slot.trial %}Пробное бесплатно{% else %}{{ slot.price|floatformat:"-2" }} ₽{% endif %}</p>
+{% if slot.teacher_id == user.pk %}
+<form action="{% url 'remove_slot' slot.pk %}" method="post">
+{% csrf_token %}<button class="danger">Снять с публикации</button></form>
+{% else %}
+<strong>{{ teacher.first_name }} {{ teacher.last_name }}</strong>
+<form action="{% url 'book_slot' slot.pk %}" method="post" class="stack">
+{% csrf_token %}
+{% if moving %}
+<input type="hidden" name="move" value="{{ moving.pk }}">
+<p>Вместо {{ moving.start|date:"j E, H:i" }}. Доплаты нет.</p>
+<button>Подтвердить перенос</button>
+{% elif slot.trial %}
+<p>Один бесплатный урок у этого преподавателя.</p>
+<button>Записаться бесплатно</button>
+{% else %}
+<label>Сколько занятий
+<select name="weeks" data-price="{{ slot.price|floatformat:'2u' }}">
+<option value="1">Один урок</option>
+{% for n,total in slot.deals %}<option value="{{ n }}">{{ n }} недель в это время · {{ total }} ₽</option>{% endfor %}
+</select></label>
+<p>Оплата резервируется до завершения урока. До начала можно отменить бронь с полным возвратом.</p>
+<input name="promo" maxlength="32" placeholder="Промокод на один урок" aria-label="Промокод">
+<button class="charge">Забронировать за {{ slot.price|floatformat:"-2" }} ₽</button>
+{% if slot.package %}<button name="package" value="1" class="soft">Из абонемента · осталось {{ slot.package.remaining }}</button>{% endif %}
+{% endif %}
+</form>
+{% if not slot.trial and not moving and not slot.package %}
+<details><summary>Купить абонемент</summary>
+<p>Только для этой темы, цены и преподавателя. Время бронируется отдельно.</p>
+{% for n,total in slot.deals %}
+<form method="post" action="{% url 'buy' slot.pk n %}" class="line" onsubmit="return confirm('Купить абонемент за {{ total }} ₽?')">
+{% csrf_token %}<button class="soft">{{ n }} занятий за {{ total }} ₽</button></form>
+{% endfor %}</details>
+{% endif %}
+{% endif %}
+</div>
+</dialog>

@@ -1,0 +1,142 @@
+dialog{max-width:calc(100vw - 24px);max-height:92dvh}
+.tools>*{flex:none}
+.tools{max-width:100%;overflow:auto;scrollbar-width:thin}
+#board{container-type:inline-size}
+@container (max-width:740px){
+    .tools{flex-wrap:wrap;justify-content:center;overflow:visible}
+    .tools button,.tools input{width:34px;height:34px;min-height:34px;padding:5px}
+    .tools label.btn,.tools button.wide{min-height:34px}
+}
+@media(max-width:1050px),(max-height:625px){
+    body{padding:0 12px;min-height:0;grid-template-rows:62px minmax(0,1fr) 72px}
+    main{gap:10px}
+    header{gap:12px!important}
+    header .brand{font-size:21px;padding-right:12px}
+    header .brand svg{width:32px;height:32px;border-radius:10px}
+    h1{font-size:16px}
+    h2{font-size:20px}
+    aside{padding:15px;gap:14px;width:285px}
+    #person{display:none}
+    footer.row{justify-content:center;gap:7px}
+    footer .exit{flex:none;gap:6px}
+    footer :is(button,.btn),#finish button{font-size:0;gap:0;min-height:44px;padding:10px;min-width:42px}
+    #finish button{font-size:13px}
+    footer :is(button,.btn) .icon{display:block}
+    #board{gap:6px;padding:8px}
+    .pagebar{flex-wrap:wrap;gap:4px}
+    .pagebar button,.pagebar .btn,.pagebar select{padding:6px 8px;font-size:12px}
+    .pagebar select{flex:auto;min-width:0;max-width:32%}
+    .pagebar #saved{font-size:0}
+    #stage,.screen,aside{border-radius:16px}
+    #toast{font-size:13px;width:max-content;max-width:94%}
+    #remote .tag{font-size:12px;padding:4px 8px;max-width:90%;left:10px;bottom:10px;overflow-wrap:anywhere}
+}
+@media(max-width:780px),(max-height:525px){
+    body{padding:0 7px;grid-template-rows:54px minmax(0,1fr) 62px}
+    header{gap:8px!important}
+    header .brand{font-size:0;padding:0;border:0;gap:0}
+    header small{font-size:11px;margin:0}
+    h1{font-size:14px}
+    .assistance{font-size:12px}
+    .timer{font-size:12px;padding:6px 7px}
+    .timer svg{display:none}
+    #status{font-size:0}
+    #status:before{margin:0}
+    footer.row,#actions{gap:4px}
+    footer :is(button,.btn),#finish button{min-width:36px;padding:8px}
+    .joined #local{width:25%;right:9px;bottom:9px;min-width:98px}
+    .joined #local .avatar{width:36px;height:36px;font-size:15px}
+    #local .tag{display:none}
+    .portrait .avatar{width:74px;height:74px;font-size:24px}
+    #lobby{padding:16px;gap:10px}
+    #lobby h2{margin-bottom:0}
+    #lobby .participant{padding-bottom:10px}
+}
+body{grid-template-columns:minmax(0,1fr)}
+main,#stage,#practice,#messages{min-height:0}
+.participant,.portrait,.tag,#person{overflow-wrap:anywhere}
+#lobby>*{flex-shrink:0}
+#chat,.tools,.pagebar{min-width:0}
+.pagebar,.tools{flex-shrink:0}
+canvas.panning{cursor:grab}
+canvas.panning:active{cursor:grabbing}
+@container (max-width:570px){
+    .pagebar{flex-wrap:wrap;gap:4px;justify-content:center}
+    .pagebar #saved{display:none}
+    .pagebar select{max-width:33%;min-width:68px;flex:auto}
+    .pagebar button,.pagebar .btn{font-size:12px;padding:6px 8px;gap:2px}
+    .pagebar #newPage{font-size:0;gap:0}
+}
+@container (max-width:350px){
+    .pagebar{gap:3px}
+    .pagebar select,.pagebar button,.pagebar .btn{padding-inline:5px}
+    .pagebar select{flex:1;min-width:55px}
+    .pagebar #newPage svg{width:17px}
+}
+@media(max-width:780px),(max-height:525px){
+    main{position:relative}
+    #chat{position:absolute;inset:0 0 0 auto;z-index:6;width:min(100%,345px);gap:10px;padding:12px;box-shadow:-8px 0 24px #10172944}
+    #practice :is(textarea,select),input,textarea{font-size:16px}
+    #chat>.row{gap:4px}
+    #roomTabs button{padding:7px 10px}
+    #chat .tool{padding:9px;min-height:40px}
+    #lobby #btn-join{white-space:normal}
+    dialog{padding:18px}
+    dialog button{white-space:normal}
+    #remote .tag{max-width:55%}
+    .joined:has(#board:not([hidden])) #remote:has(video:not([hidden])){display:none}
+}
+@media(max-width:630px) and (orientation:portrait){
+    main{flex-direction:column;gap:7px}
+    #lobby{width:100%;max-height:74%;padding:14px 18px}
+    #chat{width:100%}
+    .portrait .avatar{width:56px;height:56px;margin-bottom:8px}
+    .portrait p{font-size:13px}
+    #lobby .participant{gap:9px}
+    #lobby p:first-of-type{display:none}
+}
+@media(max-width:630px) and (min-height:700px){
+    main:has(#practice:not([hidden])) #chat{position:static;height:48%;box-shadow:none}
+    #practice{gap:10px}
+    #practice textarea{height:92px}
+}
+@media(max-width:500px){
+    body.joined{grid-template-rows:54px minmax(0,1fr) 106px}
+    .joined footer.row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-content:center;max-width:380px;width:100%;margin:auto}
+    #actions{display:contents}
+    footer .exit{grid-column:1/-1;justify-content:center}
+    footer :is(button,.btn){padding:6px;min-width:0}
+    footer .exit :is(button,.btn){font-size:13px;gap:6px;padding:8px 18px;min-height:40px}
+    #board{padding:5px}
+    #practice h3{display:none}
+}
+@media(max-height:525px){
+    body,body.joined{grid-template-rows:40px minmax(0,1fr) 50px}
+    header small{display:none}
+    header .brand svg{width:26px;height:26px}
+    .joined footer.row{display:flex;max-width:none}
+    footer :is(button,.btn),#finish button{padding:6px;min-height:38px;min-width:34px}
+    footer .exit #leave{font-size:0;gap:0;padding:6px}
+    #board{padding:4px;gap:3px}
+    .tools,.pagebar{flex-wrap:nowrap;overflow-x:auto;justify-content:start;scrollbar-width:thin}
+    .tools{padding:2px;gap:3px}
+    .pagebar>*{flex-shrink:0}
+    .pagebar select{max-width:23%}
+    #lobby{width:min(280px,54%);padding:12px}
+    #lobby p,.participant small{display:none}
+    #lobby .participant{padding-bottom:4px}
+    #lobby .avatar{width:32px;height:32px}
+    #chat{gap:6px;padding:6px 10px}
+    #empty svg{display:none}
+    #empty h3{margin:0}
+}
+@media(max-width:500px) and (max-height:525px){
+    body:not(.joined) main{flex-direction:column}
+    #lobby{max-height:100%;width:100%}
+    .joined footer.row{overflow-x:auto;justify-content:start}
+    .joined footer .exit{flex:none}
+}
+@media(min-width:631px) and (max-width:780px),(min-width:550px) and (max-height:525px){
+    #chat{position:static;width:clamp(273px,36%,335px);box-shadow:none}
+    #practice textarea{height:94px}
+}

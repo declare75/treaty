@@ -1,0 +1,31 @@
+{% extends 'desktop/base.html' %}
+{% block content %}
+<section class="hero">
+<div class="art">
+<img src="/static/main/img/people.svg" alt="">
+</div>
+<h1>Найдите своего<br><em>репетитора</em></h1>
+<p>Выберите преподавателя, договоритесь о времени<br>
+и занимайтесь онлайн прямо в Treaty.</p>
+<form class="row find" action="/catalog2/">
+{% include 'desktop/i.html' with icon='search' %}
+<input name="q" placeholder="Предмет или имя" aria-label="Предмет или имя преподавателя">
+<button>Найти</button>
+</form>
+</section>
+<div class="row heading">
+<h2 class="space">Направления</h2>
+<a href="/catalog2/" class="row accent">Все преподаватели
+{% include 'desktop/i.html' with icon='arrow-right' %}</a>
+</div>
+<section class="subjects">
+{% for subject in subjects %}
+<a class="paper row" href="/catalog2/?subject={{ subject.pk }}">
+<span class="tile">
+{% cycle 'calculator' 'code-xml' 'languages' 'atom' 'book-open' 'landmark' 'flask-conical' 'dna' 'users' as symbol silent %}
+{% include 'desktop/i.html' with icon=symbol %}
+</span>
+{{ subject.name }}</a>
+{% endfor %}
+</section>
+{% endblock %}

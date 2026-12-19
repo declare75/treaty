@@ -1,0 +1,34 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Сообщения{% endblock %}
+{% block content %}
+<div class="paper inbox">
+<div class="row heading">
+<h2 class="space">Сообщения</h2>
+<button data-open="new">Новый чат</button>
+</div>
+{% for item in chat_data %}
+{% with p=item.chat_user %}
+<a href="{% url 'chat_view' p.pk %}" class="row line">
+{% include 'desktop/avatar.html' with person=p %}
+<div class="space">
+<h3>{{ p.first_name }} {{ p.last_name }}</h3>
+<p>{% if item.last_message.voice and not item.last_message.deleted %}Голосовое сообщение{% else %}{{ item.last_message.content|default:"Вложение"|truncatechars:65 }}{% endif %}</p>
+</div>
+<small>{{ item.last_message.timestamp|date:"j M, H:i" }}</small>
+{% if item.count %}<strong class="tile">{{ item.count }}</strong>{% endif %}
+</a>
+{% endwith %}
+{% empty %}
+<p>Начните переписку с преподавателем из каталога.</p>
+{% endfor %}
+</div>
+<dialog id="new">
+<h2>Новый чат</h2>
+<form data-post class="stack">
+{% csrf_token %}
+<input type="email" name="email" placeholder="Почта собеседника" required>
+<output></output>
+<button>Начать чат</button>
+</form>
+</dialog>
+{% endblock %}

@@ -1,0 +1,18 @@
+<form id="message-form" class="row" method="post" enctype="multipart/form-data">
+{% csrf_token %}
+<label class="btn soft" title="Прикрепить файл">
+{% include 'desktop/i.html' with icon='paperclip' %}
+<input id="files-input" type="file" name="file" hidden
+ onchange="this.nextElementSibling.textContent=this.files[0]?.name||''">
+<span></span>
+</label>
+<button type="button" class="soft" id="record">Голос</button>
+<div class="space" id="editable-input" contenteditable="plaintext-only"
+ role="textbox" aria-label="Сообщение"></div>
+<button aria-label="Отправить">Отправить
+{% include 'desktop/i.html' with icon='send-horizontal' %}
+</button>
+</form>
+<div class="hidden notice" id="notification">
+<span id="notification-text"></span>
+</div>

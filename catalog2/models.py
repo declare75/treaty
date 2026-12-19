@@ -44,6 +44,7 @@ class Announcement(models.Model):
 
 
 class Review(models.Model):
+    visible = models.BooleanField(default=True)
     reviewer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

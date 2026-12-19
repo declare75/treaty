@@ -1,0 +1,13 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Восстановление пароля{% endblock %}
+{% block content %}
+<section class="paper stack narrow">
+<h2>Восстановление пароля</h2>
+{% if form %}
+<form class="stack" method="post">{% csrf_token %}{{ form.as_p }}
+<button>{% if validlink %}Сохранить пароль{% else %}Получить ссылку{% endif %}</button></form>
+{% elif request.resolver_match.url_name == 'password_reset_done' %}<p>Если аккаунт существует, письмо со ссылкой подготовлено. Ссылка действует один час.</p>
+{% elif request.resolver_match.url_name == 'password_reset_complete' %}<p>Пароль изменён.</p><a class="btn" href="/?login=1">Войти</a>
+{% else %}<a href="/reset/">Ссылка недействительна. Запросить новую</a>{% endif %}
+</section>
+{% endblock %}

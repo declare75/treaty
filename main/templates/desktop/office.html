@@ -1,0 +1,132 @@
+{% extends 'desktop/base.html' %}
+{% block title %}{{ title }} · Управление{% endblock %}
+{% block content %}
+<div class="office">
+<aside class="paper rail">
+<h3>Управление</h3>
+{% for key,label,icon in menu %}
+<a class="row" href="{% url 'office' key %}" {% if section == key %}aria-current="page"{% endif %}>{% include 'desktop/i.html' %}{{ label }}</a>
+{% endfor %}
+<small>{% if user.is_superuser %}Владелец{% else %}{{ user.get_role_display }}{% endif %} · {{ user.get_display_name }}</small>
+</aside>
+<div class="stack">
+<div class="row office-head"><h1 class="space">{{ title }}</h1>
+{% if days %}
+<form><select name="days" aria-label="Период" onchange="this.form.submit()">
+<option value="1" {% if days == 1 %}selected{% endif %}>Сегодня</option>
+<option value="7" {% if days == 7 %}selected{% endif %}>7 дней</option>
+<option value="30" {% if days == 30 %}selected{% endif %}>30 дней</option>
+<option value="365" {% if days == 365 %}selected{% endif %}>365 дней</option>
+</select></form>{% endif %}</div>
+{% if section == 'overview' or section == 'money' %}
+<section class="paper metrics">
+<div><small>Проведено уроков</small><h2>{{ count }}</h2></div>
+<div><small>Оборот уроков</small><h2>{{ sales|floatformat:"-2" }} ₽</h2></div>
+<div><small>Доход с комиссий</small><h2>{{ fees|floatformat:"-2" }} ₽</h2></div>
+</section>
+{% if section == 'overview' %}
+<section class="paper stack">
+<div class="row"><h3 class="space">Проведённые занятия</h3><small>{{ start|date:"j M" }} — {{ end|date:"j M Y" }}</small></div>
+<div class="bars">
+{% for bar in chart %}<div title="{{ bar.at|date:'d.m H:i' }} · {{ bar.n }} занятий"><span>{{ bar.n|default:"" }}</span><i style="height:{{ bar.height }}%"></i></div>{% endfor %}
+</div>
+<div class="row"><small class="space">{{ start|date:"d.m H:i" }}</small><small>{{ end|date:"d.m H:i" }} МСК</small></div>
+</section>
+<section class="paper stack"><div class="row"><h3 class="space">Аккаунты · {{ users_total }}</h3><small>Новых за период: {{ new_accounts }}</small></div>
+<p>Активных учеников: {{ students }} · Преподавателей: {{ teachers }}</p>
+<details><summary>Сейчас на сайте · {{ online|length }}</summary>
+{% for p in online %}<a class="row line accent" href="/office/users/?user={{ p.pk }}">{{ p }} · {{ p.email }}</a>{% endfor %}</details></section>
+<section class="paper stack"><h3>Требуют внимания</h3>
+<a href="/office/moderation/" class="row"><span class="space">Заявки преподавателей</span>{{ waiting }}</a>
+<a href="/office/support/" class="row"><span class="space">Открытые обращения</span>{{ support }}</a>
+<a href="/office/disputes/" class="row"><span class="space">Споры об оплате</span>{{ disputed }}</a></section>
+{% else %}
+<form class="row paper" method="post" action="{% url 'decide' 'money' 0 %}">{% csrf_token %}
+<label class="space">Комиссия с новых бронирований, %<input type="number" min="0" max="50" name="rate" value="{{ commission }}" required></label>
+<button name="action" value="fee">Сохранить</button></form>
+<section class="paper stack">
+<div class="row"><h3 class="space">Операции и выплаты</h3><a class="btn soft" href="{% url 'export' %}?days={{ days }}">Скачать Excel</a></div>
+{% include 'desktop/ledger.html' with operations=transactions %}
+{% include 'desktop/pages.html' with pages=transactions %}</section>
+{% endif %}
+{% elif section == 'users' %}
+{% if person %}
+<section class="paper stack">
+<a class="accent" href="/office/users/">Все пользователи</a>
+<h2>{{ person }}</h2><p>{{ person.email }} · №{{ person.pk }} · {{ person.balance }} ₽</p>
+{% if person != user and not person.is_superuser and not person.is_staff %}
+{% if user.is_superuser %}
+<form class="row" method="post" action="{% url 'decide' section person.pk %}">{% csrf_token %}
+<select name="role" aria-label="Доступ команды">{% for value,label in roles %}<option value="{{ value }}" {% if person.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<button name="action" value="role" class="soft">Изменить роль</button></form>{% endif %}
+{% if user.is_superuser or not person.role %}
+<form method="post" class="stack" action="{% url 'decide' section person.pk %}">{% csrf_token %}
+{% if person.is_active %}<textarea name="reason" placeholder="Текст предупреждения или причина блокировки" required></textarea>
+<div class="row"><button name="action" value="warn">Предупредить</button>
+<select name="days" aria-label="Срок блокировки"><option value="1">На сутки</option><option value="7">На неделю</option><option value="30">На 30 дней</option><option value="0">Бессрочно</option></select>
+<button name="action" value="ban" class="danger">Заблокировать</button></div>
+{% else %}<button name="action" value="unblock">Разблокировать</button>{% endif %}</form>
+{% endif %}{% endif %}</section>
+<section class="paper stack"><h3>История занятий</h3>
+{% for l in history %}<div class="line">№{{ l.pk }} · {{ l.topic }} · {{ l.date_time }}<p>{{ l.get_status_display }} · {{ l.price }} ₽</p></div>{% empty %}<p>Нет занятий</p>{% endfor %}
+{% include 'desktop/pages.html' with pages=history %}</section>
+<section class="paper stack"><h3>Операции</h3>{% include 'desktop/ledger.html' %}{% include 'desktop/pages.html' with pages=operations %}</section>
+{% else %}
+<section class="paper stack">
+<form class="row"><input name="q" value="{{ q }}" placeholder="Имя, почта или номер" aria-label="Поиск пользователя"><button>Найти</button></form>
+{% for p in rows %}<a href="?user={{ p.pk }}" class="row line">{% include 'desktop/avatar.html' with person=p %}
+<div class="space">{{ p }}<p>{{ p.email }}</p></div>
+<small>{% if not p.is_active %}Заблокирован{% elif p.is_superuser %}Владелец{% elif p.role %}{{ p.get_role_display }}{% elif p.is_teacher %}Преподаватель{% else %}Ученик{% endif %}</small>
+{% include 'desktop/i.html' with icon='arrow-right' %}</a>
+{% empty %}<p>Никого не нашли.</p>{% endfor %}</section>{% endif %}
+{% elif section == 'moderation' %}
+<section class="paper stack">
+<div class="row tabs"><a href="?tab=applications" {% if tab == 'applications' %}aria-current="page"{% endif %}>Заявки</a>
+<a href="?tab=ads" {% if tab == 'ads' %}aria-current="page"{% endif %}>Объявления</a>
+<a href="?tab=reviews" {% if tab == 'reviews' %}aria-current="page"{% endif %}>Отзывы</a></div>
+{% for item in rows %}
+<article class="line stack">
+{% if tab == 'applications' %}
+<h3>{{ item.user }} · {{ item.subject }}</h3><p>{{ item.get_status_display }} · {{ item.submitted }}</p>
+<div>{{ item.education }}<br>{{ item.experience }}</div><a class="accent" href="{% url 'document' item.pk %}">Скачать документ</a><p>{{ item.reason }}</p>
+{% elif tab == 'ads' %}
+<h3>{{ item.user }} · {{ item.subject }}</h3><p>{{ item.description }}</p><small>{{ item.is_approved|yesno:"Опубликовано,Скрыто" }}</small>
+{% else %}
+<h3>{{ item.reviewer }} → {{ item.teacher }}</h3><p>{{ item.text }}</p><small>{{ item.rating }}/5 · {{ item.visible|yesno:"Опубликовано,Скрыто" }}</small>
+{% endif %}
+{% if tab != 'applications' or item.status == 'pending' %}
+<form class="row" method="post" action="{% url 'decide' section item.pk %}">{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
+<input name="reason" placeholder="Причина решения">
+<button name="action" value="approve">Одобрить</button><button name="action" value="reject" class="danger">{% if tab == 'applications' %}Отклонить{% else %}Скрыть{% endif %}</button></form>
+{% endif %}</article>{% empty %}<p>Заявок пока нет.</p>{% endfor %}</section>
+{% elif section == 'support' %}
+<section class="paper stack">{% for item in rows %}<a href="{% url 'ticket' item.pk %}" class="line row">
+<div class="space"><b>№{{ item.pk }} · {{ item.subject }}</b><p>{{ item.author }}{% if item.target %} · Жалоба на {{ item.target }}{% endif %}</p></div>
+<small>{{ item.updated }} · {{ item.closed|yesno:"Закрыто,Открыто" }}</small></a>
+{% empty %}<p>Нет обращений.</p>{% endfor %}</section>
+{% elif section == 'disputes' %}
+<section class="paper stack">{% for h in rows %}<article class="line stack">
+<h3>Урок №{{ h.lesson_id }} · {{ h.amount }} ₽ · {{ h.get_status_display }}</h3>
+<small>{{ h.lesson.student }} · {{ h.lesson.teacher }} · {{ h.lesson.date_time }}</small><p>{{ h.dispute }}</p>
+{% if manager and h.status == 'disputed' %}<form class="row" method="post" action="{% url 'decide' section h.pk %}">{% csrf_token %}
+<input required name="reason" placeholder="Обоснование"><button name="action" value="refund">Вернуть ученику</button>
+<button class="soft" name="action" value="release">Выплатить</button></form>{% endif %}
+</article>{% empty %}<p>Споров по занятиям нет.</p>{% endfor %}</section>
+{% elif section == 'promos' %}
+<form class="paper stack" method="post" action="{% url 'decide' section 0 %}">{% csrf_token %}
+<h3>Скидка на разовый урок</h3><p>Один раз на ученика. Комиссия и доход преподавателя рассчитываются от цены со скидкой.</p>
+<div class="row"><label class="space">Код<input required name="code" maxlength="32" placeholder="TREATY10"></label>
+<label class="space">Скидка, %<input required type="number" min="1" max="99" name="percent"></label>
+<label class="space">Действует по<input type="date" name="expires" required min="{{ today|date:'Y-m-d' }}"></label></div>
+<button name="action" value="new">Создать промокод</button></form>
+<section class="paper stack">{% for item in rows %}<form method="post" class="row line" action="{% url 'decide' section item.pk %}">{% csrf_token %}
+<b class="space">{{ item.code }} · {{ item.percent }}%</b><small>До {{ item.expires }}</small>
+<button class="soft" name="action" value="toggle">{{ item.active|yesno:"Отключить,Включить" }}</button></form>
+{% empty %}<p>Промокодов пока нет.</p>{% endfor %}</section>
+{% elif section == 'audit' %}
+<section class="paper stack">{% for a in rows %}<article class="line"><small>{{ a.created }} · {{ a.actor }}</small>
+<h3>{{ a.action }}</h3><p>{{ a.target|default:"" }} {{ a.detail }}</p></article>{% empty %}<p>Здесь появятся действия команды.</p>{% endfor %}</section>
+{% endif %}
+{% if rows %}{% include 'desktop/pages.html' with pages=rows %}{% endif %}
+</div></div>
+{% endblock %}

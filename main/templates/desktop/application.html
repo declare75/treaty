@@ -1,0 +1,14 @@
+{% extends 'desktop/base.html' %}
+{% block title %}Заявка преподавателя{% endblock %}
+{% block content %}
+<section class="paper stack narrow">
+<a class="accent" href="/profile/">В кабинет</a>
+<h2>Проверка преподавателя</h2>
+{% if user.verified %}<p>Документы проверены. Ваша анкета отмечена в каталоге.</p>
+{% elif item.status == 'pending' %}<h3>Заявка на проверке</h3><p>{{ item.subject }} · {{ item.submitted }}</p>
+{% else %}
+{% if item.reason %}<p class="notice">Причина отказа: {{ item.reason }}</p>{% endif %}
+<p>Расскажите о своём опыте и приложите диплом или сертификат. Файл увидят только сотрудники, проверяющие анкеты.</p>
+<form class="stack" method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button>Отправить на проверку</button></form>
+{% endif %}</section>
+{% endblock %}

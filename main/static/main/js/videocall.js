@@ -117,7 +117,6 @@ btnJoin.addEventListener('click', () => {
     var wsStart = (loc.protocol === 'https:') ? 'wss://' : 'ws://';
     var roomID = window.roomID || new URLSearchParams(loc.search).get('roomID') || '';
     var endPoint = wsStart + loc.host + '/ws/videocall/' + roomID + '/';
-    console.log('endPoint: ', endPoint);
 
     webSocket = new WebSocket(endPoint);
 
@@ -130,6 +129,12 @@ btnJoin.addEventListener('click', () => {
 
     webSocket.addEventListener('message', webSocketOnMessage);
     webSocket.addEventListener('close', (e) => {
+        if ([4001, 4401, 4403].includes(e.code)) {
+            localStream.getTracks().forEach(track => track.stop());
+            Object.values(mapPeers).forEach(([peer]) => peer.close());
+            location.replace('/chats/chats/');
+            return;
+        }
         console.log('Connection closed!');
 
         usernameInput.disabled = false;

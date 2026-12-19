@@ -1,0 +1,175 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <title>{{ lesson.topic }} · Treaty</title>
+    <link rel="stylesheet" href="{% static 'main/desktop/ui.css' %}">
+    <link rel="stylesheet" href="{% static 'main/desktop/room.css' %}">
+    <link rel="stylesheet" href="{% static 'main/desktop/room-mobile.css' %}">
+    <script type="module" src="{% static 'main/desktop/room.js' %}"></script>
+</head>
+<body data-room="{{ room_id }}" data-work="{% url 'videocall:work' lesson.pk %}" data-teacher="{{ lesson.teacher_id }}"
+      data-start="{{ lesson.updated_at|date:'U' }}" data-user="{{ user.pk }}" data-peer="{{ peer.pk }}">
+<header class="row">
+    {% csrf_token %}
+    {{ ice|json_script:"ice-servers" }}
+    <a class="brand row" href="{% url 'chat_view' peer.pk %}">
+        {% include 'desktop/i.html' with icon='graduation-cap' %}Treaty
+    </a>
+    <div class="space">
+        <h1>{{ lesson.topic }}</h1>
+        <small>{{ lesson.date_time|date:"j F" }} · {{ minutes }} мин</small>
+    </div>
+    <a class="assistance" href="/support/?lesson={{ lesson.pk }}" target="_blank" rel="noopener">Помощь</a>
+    <div id="status" role="status">Перед уроком</div>
+    <div class="row timer" hidden>
+        {% include 'desktop/i.html' with icon='clock-3' %}
+        <time id="elapsed">00:00</time>
+    </div>
+</header>
+<main>
+    <section id="stage">
+        <div class="screen" id="remote">
+            <div class="portrait">
+                {% include 'desktop/avatar.html' with person=peer %}
+                <h2>{{ peer.first_name }} {{ peer.last_name }}</h2>
+                <p id="waiting">Ждём подключения…</p>
+            </div>
+            <video autoplay playsinline id="remoteVideo" hidden></video>
+            <span class="tag" id="remoteName">{{ peer.first_name }} {{ peer.last_name }}</span>
+        </div>
+        <div class="screen" id="local">
+            <div class="portrait">
+                {% include 'desktop/avatar.html' with person=user %}
+                <p>Камера выключена</p>
+            </div>
+            <video autoplay playsinline muted id="localVideo" hidden></video>
+            <span class="tag" id="localName">Вы</span>
+        </div>
+        <div id="board" hidden>
+            <div class="pagebar row">
+                <select id="pages" aria-label="Страницы урока" {% if user.pk != lesson.teacher_id %}disabled{% endif %}></select>
+                {% if user.pk == lesson.teacher_id %}
+                <button id="newPage" title="Добавить страницу">{% include 'desktop/i.html' with icon='plus' %}Страница</button>
+                <label class="btn">Открыть PDF<input type="file" id="pdf" accept="application/pdf" hidden></label>
+                {% endif %}
+                <small class="space" role="status" id="saved"></small>
+                <button id="zoomOut" title="Уменьшить">−</button><button id="zoom" title="Сбросить масштаб">100%</button><button id="zoomIn" title="Увеличить">+</button>
+            </div>
+            <div class="tools row">
+                <label class="btn" title="Открыть изображение на доске">Фото<input hidden id="sheet" type="file" accept="image/png,image/jpeg,image/webp"></label>
+                <button id="mathTools" title="Формулы и графики">ƒ(x)</button>
+                <button id="pen" title="Карандаш" aria-pressed="true">{% include 'desktop/i.html' with icon='pencil' %}</button>
+                <input id="ink" type="color" value="#3454df" title="Цвет линии">
+                <select id="shape" aria-label="Инструмент"><option value="">Перо</option><option value="line">Прямая</option><option value="rect">Рамка</option><option value="circle">Эллипс</option><option value="laser">Указка</option><option value="pan">Сдвиг</option></select>
+                <button id="eraser" title="Ластик"></button>
+                <button id="undo" title="Отменить свой штрих"></button>
+                <button id="clear" title="Очистить общую доску"></button>
+                <button id="save" title="Скачать PNG"></button>
+                {% if lesson.teacher_id == user.pk %}
+                <button id="writeNotes" class="wide" title="Сохранить конспект">Конспект</button>
+                {% endif %}
+                <button id="closeBoard" title="Закрыть доску">{% include 'desktop/i.html' with icon='x' %}</button>
+            </div>
+            <div id="paperView"><div id="surface"><canvas width="1600" height="900" aria-label="Общая доска"></canvas><i hidden id="laser"></i></div></div>
+        </div>
+        <div id="toast" role="status" hidden></div>
+    </section>
+    <aside id="lobby">
+        <h2>Вход на занятие</h2>
+        <p>С вами на уроке</p>
+        <div class="row participant">
+            {% include 'desktop/avatar.html' with person=peer %}
+            <div><strong>{{ peer.first_name }} {{ peer.last_name }}</strong>
+                <small>{% if lesson.teacher_id == user.pk %}Ученик{% else %}Преподаватель{% endif %}</small>
+            </div>
+        </div>
+        <label>Ваше имя
+            <input id="username" maxlength="40" value="{{ user.first_name }}" placeholder="Имя">
+        </label>
+        <p>Камеру и микрофон можно включить до входа или во время урока.</p>
+        <button id="btn-join">Войти на занятие {% include 'desktop/i.html' with icon='arrow-right' %}</button>
+        <a href="{% url 'chat_view' peer.pk %}">Вернуться в переписку</a>
+    </aside>
+    <aside id="chat" hidden>
+        <div class="row">
+            <div class="row space" id="roomTabs"><button aria-pressed="true" id="chatTab">Чат</button><button id="workTab">Практика</button></div>
+            <button class="tool" id="closeChat" title="Свернуть чат">{% include 'desktop/i.html' with icon='x' %}</button>
+        </div>
+        <div id="practice" class="stack" hidden>
+            <h3>Совместная задача</h3>
+            {% if user.pk == lesson.teacher_id %}
+            <select id="previousTask" aria-label="Взять задание">
+                <option value="">Из домашних заданий</option>
+                {% for task in room_tasks %}<option value="{{ task.assignment }}">До {{ task.due|date:"d.m" }} · {{ task.assignment|truncatechars:28 }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <label>Условие<textarea id="problem" rows="4" maxlength="8000" {% if user.pk != lesson.teacher_id %}readonly{% endif %} placeholder="Преподаватель добавит условие"></textarea></label>
+            <label>Решение ученика<textarea id="solution" rows="5" maxlength="8000" {% if user.pk == lesson.teacher_id %}readonly{% endif %} placeholder="Ход решения и ответ"></textarea></label>
+            <label>Комментарий преподавателя<textarea id="hint" rows="3" maxlength="8000" {% if user.pk != lesson.teacher_id %}readonly{% endif %} placeholder="Подсказка или разбор"></textarea></label>
+            <small id="workState">У каждой страницы своя задача. Изменения видны обоим.</small>
+        </div>
+        <div id="messages" role="log">
+            <div id="empty">
+                {% include 'desktop/i.html' with icon='message-circle' %}
+                <h3>Здесь появятся сообщения</h3>
+                <p>Чат доступен только во время звонка.</p>
+            </div>
+        </div>
+        <form class="row" id="send">
+            <input id="msg" maxlength="4000" placeholder="Сообщение…" aria-label="Сообщение" disabled>
+            <button title="Отправить" disabled>{% include 'desktop/i.html' with icon='send-horizontal' %}</button>
+        </form>
+    </aside>
+</main>
+<footer class="row">
+    <div class="space row" id="person">
+        {% include 'desktop/avatar.html' with person=user %}
+        <div>{{ user.first_name }} {{ user.last_name }}<small>{% if lesson.teacher_id == user.pk %}Преподаватель{% else %}Ученик{% endif %}</small></div>
+    </div>
+    <button id="mic" aria-pressed="false"></button>
+    <button id="cam" aria-pressed="false"></button>
+    <div id="actions" class="row" hidden>
+        <button id="share"></button>
+        <button id="draw"></button>
+        <button id="practiceBtn" aria-label="Практика" title="Практика">{% include 'desktop/i.html' with icon='book-open' %}Задача</button>
+        <button id="toggleChat" aria-label="Чат" title="Чат" aria-pressed="true">{% include 'desktop/i.html' with icon='message-circle' %}Чат</button>
+        <button id="full"></button>
+    </div>
+    <div class="space row exit">
+        {% if user.pk == lesson.teacher_id %}
+        <form hidden id="finish" action="{% url 'end_lesson' peer.pk lesson.pk %}" method="post">{% csrf_token %}<button>Завершить</button></form>
+        {% endif %}
+        <a class="btn" id="leave" href="{% url 'chat_view' peer.pk %}" hidden>Выйти</a>
+    </div>
+</footer>
+<dialog id="mathDialog">
+<h2>Задачи и формулы</h2>
+<form class="stack" id="mathForm">
+    <select id="mathKind">
+        <option value="text">Задача или текст</option>
+        <option value="formula">Формула LaTeX</option>
+        <option value="graph">График y = f(x)</option>
+    </select>
+    <textarea id="expression" maxlength="400" rows="3" required placeholder="Условие задачи"></textarea>
+    <output id="mathError"></output>
+    <button>Добавить на доску</button>
+    <button type="button" class="soft" onclick="this.closest('dialog').close()">Закрыть</button>
+</form>
+</dialog>
+{% if lesson.teacher_id == user.pk %}
+<dialog id="notesDialog">
+    <h2>Конспект урока</h2>
+    <form class="stack" id="saveNotes" method="post" action="{% url 'notebook' lesson.pk %}">
+    {% csrf_token %}
+    <p>Текст и снимок доски будут доступны обоим участникам в разделе «Обучение».</p>
+    <textarea name="text" maxlength="12000" rows="6" placeholder="Что разобрали, что повторить">{{ lesson.notebook.text }}</textarea>
+    <button>Сохранить в кабинете</button>
+    <button type="button" class="soft" onclick="this.closest('dialog').close()">Закрыть</button>
+    </form>
+</dialog>
+{% endif %}
+</body>
+</html>
